@@ -14,11 +14,19 @@ module.exports = async (req, res) => {
   }
  
   // Se limpia cada variable por si el valor quedó con espacios, saltos de
-  // línea, o pegado dos veces por accidente al configurarlo en Vercel.
+  // línea, pegado dos veces, o con la URL completa de Airtable en vez de
+  // solo el ID (son errores comunes al copiar/pegar en Vercel).
   const clean = (v) => (v || '').trim().split(/\s+/)[0];
+  // Si el valor contiene "appXXXXXXX...", se queda solo con esa parte,
+  // sin importar qué más haya pegado alrededor (URL completa, otro ID, etc).
+  const extractId = (v, prefix) => {
+    const c = clean(v);
+    const match = c.match(new RegExp(prefix + '[a-zA-Z0-9]+'));
+    return match ? match[0] : c;
+  };
   const AIRTABLE_TOKEN = clean(process.env.AIRTABLE_TOKEN);
-  const AIRTABLE_BASE_ID = clean(process.env.AIRTABLE_BASE_ID);
-  const AIRTABLE_TABLE_NAME = clean(process.env.AIRTABLE_TABLE_NAME);
+  const AIRTABLE_BASE_ID = extractId(process.env.AIRTABLE_BASE_ID, 'app');
+  const AIRTABLE_TABLE_NAME = extractId(process.env.AIRTABLE_TABLE_NAME, 'tbl');
  
   // Log de diagnóstico (no expone el token completo)
   console.log('Config Airtable:', {
@@ -103,4 +111,3 @@ function mapFields(data) {
     'Comentarios finales': data.comentarios_finales || '',
   };
 }
- 
