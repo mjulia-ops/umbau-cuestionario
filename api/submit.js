@@ -6,27 +6,32 @@
 //   AIRTABLE_TOKEN      -> Personal Access Token de Airtable
 //   AIRTABLE_BASE_ID    -> ID de la base (empieza con "app...")
 //   AIRTABLE_TABLE_NAME -> Nombre exacto de la tabla (ej. "Respuestas")
-
+ 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Método no permitido' });
     return;
   }
-
-  const { AIRTABLE_TOKEN, AIRTABLE_BASE_ID, AIRTABLE_TABLE_NAME } = process.env;
-
+ 
+  // Se limpia cada variable por si el valor quedó con espacios, saltos de
+  // línea, o pegado dos veces por accidente al configurarlo en Vercel.
+  const clean = (v) => (v || '').trim().split(/\s+/)[0];
+  const AIRTABLE_TOKEN = clean(process.env.AIRTABLE_TOKEN);
+  const AIRTABLE_BASE_ID = clean(process.env.AIRTABLE_BASE_ID);
+  const AIRTABLE_TABLE_NAME = (process.env.AIRTABLE_TABLE_NAME || '').trim();
+ 
   if (!AIRTABLE_TOKEN || !AIRTABLE_BASE_ID || !AIRTABLE_TABLE_NAME) {
     console.error('Faltan variables de entorno de Airtable');
     res.status(500).json({ error: 'El servidor no está configurado correctamente.' });
     return;
   }
-
+ 
   try {
     const data = req.body || {};
     const fields = mapFields(data);
-
+ 
     const airtableUrl = `https://api.airtable.com/v0/${AIRTABLE_BASE_ID}/${encodeURIComponent(AIRTABLE_TABLE_NAME)}`;
-
+ 
     const airtableRes = await fetch(airtableUrl, {
       method: 'POST',
       headers: {
@@ -38,21 +43,21 @@ module.exports = async (req, res) => {
         typecast: true, // permite que Airtable ajuste tipos automáticamente
       }),
     });
-
+ 
     if (!airtableRes.ok) {
       const errText = await airtableRes.text();
       console.error('Error de Airtable:', errText);
       res.status(502).json({ error: 'No se pudo guardar en Airtable', details: errText });
       return;
     }
-
+ 
     res.status(200).json({ ok: true });
   } catch (err) {
     console.error('Error inesperado:', err);
     res.status(500).json({ error: 'Error inesperado en el servidor' });
   }
 };
-
+ 
 // Traduce los nombres de campo del formulario (en minúsculas, con guion bajo)
 // a los nombres de columna que vas a crear en Airtable.
 function mapFields(data) {
