@@ -18,7 +18,15 @@ module.exports = async (req, res) => {
   const clean = (v) => (v || '').trim().split(/\s+/)[0];
   const AIRTABLE_TOKEN = clean(process.env.AIRTABLE_TOKEN);
   const AIRTABLE_BASE_ID = clean(process.env.AIRTABLE_BASE_ID);
-  const AIRTABLE_TABLE_NAME = (process.env.AIRTABLE_TABLE_NAME || '').trim();
+  const AIRTABLE_TABLE_NAME = clean(process.env.AIRTABLE_TABLE_NAME);
+ 
+  // Log de diagnóstico (no expone el token completo)
+  console.log('Config Airtable:', {
+    baseId: AIRTABLE_BASE_ID,
+    tableName: AIRTABLE_TABLE_NAME,
+    tokenPreview: AIRTABLE_TOKEN ? AIRTABLE_TOKEN.slice(0, 8) + '...' : '(vacío)',
+    tokenLength: AIRTABLE_TOKEN.length,
+  });
  
   if (!AIRTABLE_TOKEN || !AIRTABLE_BASE_ID || !AIRTABLE_TABLE_NAME) {
     console.error('Faltan variables de entorno de Airtable');
@@ -31,6 +39,7 @@ module.exports = async (req, res) => {
     const fields = mapFields(data);
  
     const airtableUrl = `https://api.airtable.com/v0/${AIRTABLE_BASE_ID}/${encodeURIComponent(AIRTABLE_TABLE_NAME)}`;
+    console.log('Llamando a Airtable:', airtableUrl);
  
     const airtableRes = await fetch(airtableUrl, {
       method: 'POST',
@@ -94,3 +103,4 @@ function mapFields(data) {
     'Comentarios finales': data.comentarios_finales || '',
   };
 }
+ 
