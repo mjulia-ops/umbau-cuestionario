@@ -1,0 +1,9 @@
+{
+  "name": "umbau-cuestionario",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cuestionario de diseño de UMBAU, con envío de respuestas a Airtable via Vercel Functions.",
+  "engines": {
+    "node": ">=18"
+  }
+}
